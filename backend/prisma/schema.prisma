@@ -1,0 +1,342 @@
+// This is your Prisma schema file
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────
+
+enum Role {
+  user
+  donor
+  ambulance_driver
+  hospital_admin
+  oxygen_supplier
+  volunteer
+  admin
+}
+
+enum BloodGroup {
+  A_POS  @map("A+")
+  A_NEG  @map("A-")
+  B_POS  @map("B+")
+  B_NEG  @map("B-")
+  AB_POS @map("AB+")
+  AB_NEG @map("AB-")
+  O_POS  @map("O+")
+  O_NEG  @map("O-")
+}
+
+enum AmbulanceStatus {
+  available
+  busy
+  offline
+}
+
+enum SOSStatus {
+  pending
+  assigned
+  in_progress
+  resolved
+  cancelled
+}
+
+enum SOSType {
+  blood
+  ambulance
+  oxygen
+  hospital
+  fire
+  police
+  volunteer
+  general
+}
+
+enum VerificationStatus {
+  pending
+  verified
+  rejected
+}
+
+// ─── Users ────────────────────────────────────────────────
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  phone             String    @unique
+  password_hash     String
+  role              Role      @default(user)
+  blood_group       String?
+  lat               Float?
+  lng               Float?
+  is_active         Boolean   @default(true)
+  is_verified       Boolean   @default(false)
+  profile_photo     String?
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+
+  // Relations
+  blood_donor       BloodDonor?
+  ambulance         Ambulance?
+  hospital          Hospital?
+  oxygen_supplier   OxygenSupplier?
+  sos_requests      SOSRequest[]   @relation("UserSOS")
+  sos_contacts      SOSContact[]
+  notifications     Notification[]
+  reviews           ResourceReview[]
+  location_logs     LocationLog[]
+  verification      AdminVerification?
+
+  @@index([email])
+  @@index([role])
+  @@index([lat, lng])
+}
+
+// ─── Blood Donors ─────────────────────────────────────────
+
+model BloodDonor {
+  id                  String    @id @default(uuid())
+  user_id             String    @unique
+  blood_group         String
+  age                 Int
+  weight_kg           Float?
+  last_donated_at     DateTime?
+  donation_count      Int       @default(0)
+  is_available        Boolean   @default(true)
+  medical_conditions  String?
+  verified            Boolean   @default(false)
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  requests SOSDonorRequest[]
+
+  @@index([blood_group])
+  @@index([is_available])
+}
+
+// ─── Ambulances ───────────────────────────────────────────
+
+model Ambulance {
+  id          String          @id @default(uuid())
+  user_id     String          @unique
+  vehicle_no  String          @unique
+  driver_name String
+  phone       String
+  status      AmbulanceStatus @default(available)
+  lat         Float?
+  lng         Float?
+  verified    Boolean         @default(false)
+  created_at  DateTime        @default(now())
+  updated_at  DateTime        @updatedAt
+
+  user    User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  trips   AmbulanceTrip[]
+
+  @@index([status])
+  @@index([lat, lng])
+}
+
+// ─── Hospitals ────────────────────────────────────────────
+
+model Hospital {
+  id                String   @id @default(uuid())
+  user_id           String   @unique
+  name              String
+  address           String
+  lat               Float
+  lng               Float
+  phone             String
+  icu_total         Int      @default(0)
+  icu_available     Int      @default(0)
+  beds_total        Int      @default(0)
+  beds_available    Int      @default(0)
+  oxygen_available  Boolean  @default(false)
+  blood_bank        Boolean  @default(false)
+  ventilators_total Int      @default(0)
+  ventilators_free  Int      @default(0)
+  helipad           Boolean  @default(false)
+  is_open_24h       Boolean  @default(true)
+  specialties       String[] @default([])
+  verified          Boolean  @default(false)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([lat, lng])
+  @@index([icu_available])
+}
+
+// ─── Oxygen Suppliers ─────────────────────────────────────
+
+model OxygenSupplier {
+  id                 String   @id @default(uuid())
+  user_id            String   @unique
+  business_name      String
+  lat                Float
+  lng                Float
+  phone              String
+  stock              Int      @default(0)
+  price_per_unit     Float
+  delivery_available Boolean  @default(false)
+  verified           Boolean  @default(false)
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([lat, lng])
+  @@index([stock])
+}
+
+// ─── SOS Requests ─────────────────────────────────────────
+
+model SOSRequest {
+  id            String    @id @default(uuid())
+  user_id       String
+  type          SOSType
+  description   String?
+  lat           Float
+  lng           Float
+  status        SOSStatus @default(pending)
+  alert_family  Boolean   @default(true)
+  alert_volunteers Boolean @default(true)
+  share_location Boolean  @default(true)
+  resolved_at   DateTime?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  user          User            @relation("UserSOS", fields: [user_id], references: [id])
+  trips         AmbulanceTrip[]
+  donor_requests SOSDonorRequest[]
+  reviews       ResourceReview[]
+
+  @@index([user_id])
+  @@index([status])
+  @@index([type])
+  @@index([created_at])
+}
+
+// ─── Ambulance Trips ──────────────────────────────────────
+
+model AmbulanceTrip {
+  id            String    @id @default(uuid())
+  ambulance_id  String
+  sos_id        String?
+  pickup_lat    Float
+  pickup_lng    Float
+  drop_lat      Float?
+  drop_lng      Float?
+  eta_minutes   Int?
+  status        String    @default("dispatched")
+  started_at    DateTime  @default(now())
+  completed_at  DateTime?
+
+  ambulance   Ambulance  @relation(fields: [ambulance_id], references: [id])
+  sos_request SOSRequest? @relation(fields: [sos_id], references: [id])
+
+  @@index([ambulance_id])
+  @@index([sos_id])
+}
+
+// ─── SOS Donor Requests ───────────────────────────────────
+
+model SOSDonorRequest {
+  id        String   @id @default(uuid())
+  sos_id    String
+  donor_id  String
+  status    String   @default("pending")
+  created_at DateTime @default(now())
+
+  sos_request SOSRequest @relation(fields: [sos_id], references: [id])
+  donor       BloodDonor @relation(fields: [donor_id], references: [id])
+
+  @@unique([sos_id, donor_id])
+}
+
+// ─── SOS Contacts ─────────────────────────────────────────
+
+model SOSContact {
+  id           String @id @default(uuid())
+  user_id      String
+  contact_name String
+  phone        String
+  relationship String
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+}
+
+// ─── Notifications ────────────────────────────────────────
+
+model Notification {
+  id         String   @id @default(uuid())
+  user_id    String
+  title      String
+  message    String
+  type       String   @default("info")
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, is_read])
+}
+
+// ─── Resource Reviews ─────────────────────────────────────
+
+model ResourceReview {
+  id          String   @id @default(uuid())
+  user_id     String
+  sos_id      String
+  rating      Int
+  comment     String?
+  created_at  DateTime @default(now())
+
+  user        User       @relation(fields: [user_id], references: [id])
+  sos_request SOSRequest @relation(fields: [sos_id], references: [id])
+
+  @@unique([user_id, sos_id])
+}
+
+// ─── Location Logs ────────────────────────────────────────
+
+model LocationLog {
+  id         String   @id @default(uuid())
+  user_id    String
+  lat        Float
+  lng        Float
+  accuracy   Float?
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, created_at])
+}
+
+// ─── Admin Verifications ──────────────────────────────────
+
+model AdminVerification {
+  id          String             @id @default(uuid())
+  user_id     String             @unique
+  entity_type String
+  status      VerificationStatus @default(pending)
+  verified_by String?
+  notes       String?
+  documents   String[]           @default([])
+  submitted_at DateTime          @default(now())
+  reviewed_at  DateTime?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}

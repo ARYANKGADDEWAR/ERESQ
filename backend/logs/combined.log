@@ -1,0 +1,10 @@
+2026-06-25 14:27:47 [[32minfo[39m]: 🚑 ERESQ Server running on port 3001
+2026-06-25 14:27:47 [[32minfo[39m]: 📡 WebSocket ready
+2026-06-25 14:27:47 [[32minfo[39m]: 🌍 Frontend: http://localhost:5173
+2026-06-25 14:32:41 [[32minfo[39m]: Socket connected: PxaZ6s3oobK-lxChAAAB (user: b8815425-d044-445d-a974-995427fdb786)
+2026-06-25 14:32:44 [[32minfo[39m]: Socket disconnected: PxaZ6s3oobK-lxChAAAB
+2026-06-25 14:32:44 [[32minfo[39m]: Socket connected: qTCm4NPnJ0AX_LMkAAAD (user: b8815425-d044-445d-a974-995427fdb786)
+2026-06-25 14:35:13 [[32minfo[39m]: Socket disconnected: qTCm4NPnJ0AX_LMkAAAD
+2026-06-25 14:35:49 [[32minfo[39m]: Socket connected: MJAIZHTPrVbAqRGhAAAF (user: 5feee75d-ffff-40eb-b4b9-b658472002bd)
+2026-06-25 14:35:51 [[32minfo[39m]: Socket disconnected: MJAIZHTPrVbAqRGhAAAF
+2026-06-25 14:35:51 [[32minfo[39m]: Socket connected: DZVLbpDqz91ipkVfAAAH (user: 5feee75d-ffff-40eb-b4b9-b658472002bd)

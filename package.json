@@ -1,0 +1,20 @@
+{
+  "name": "eresq-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ERESQ — Real-Time Emergency Resource Locator (Monorepo)",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:ml\" --names \"API,UI,ML\" --prefix-colors \"cyan,magenta,yellow\"",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:ml": "cd ml && python app.py",
+    "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install",
+    "build": "cd frontend && npm run build",
+    "db:migrate": "cd backend && npx prisma migrate dev",
+    "db:seed": "cd backend && node src/config/seed.js",
+    "db:studio": "cd backend && npx prisma studio"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
